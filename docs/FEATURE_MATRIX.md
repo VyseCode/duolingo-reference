@@ -56,3 +56,4 @@ Fictional brand **Lingua** (geometric owl-like SVG mark, drawn fresh). Inspired 
 | 50 | Unit tests | Dev | Zod schemas, grading, streak/XP math, pagination | tests/*.test.ts | — | — | 0 |
 | 51 | HTTP smoke | Dev | Full curl flow register→lesson→leaderboard→shop | scripts/smoke.mjs | — | exit non-zero on fail | 0 |
 | 52 | Seed idempotence | Dev | seed ×2 identical counts | scripts/seed.ts | — | — | 0 |
+| 53 | Lifetime achievements | User | Milestones (lessons/streak/XP/perfect/crown/gems) unlock once server-side from authoritative counters; +10 gems each | GET /api/achievements, UserAchievement | Profile badge shelf + results celebration | double-eval cannot double-award (unique index); backfilled on read/seed | 1 |

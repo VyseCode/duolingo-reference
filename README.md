@@ -27,6 +27,7 @@
 - Daily quests (10/30/50 XP goals) with gem chest rewards; double-claim → 409
 - Shop: full heart refill, streak freeze, 4 avatar outfits — all simulated with gems; insufficient funds → 400, re-buy → 409
 - Profile stats (XP, streak, lessons, accuracy, gems, league) + edit display name / avatar color (locked colors rejected)
+- Lifetime achievements: 9 badges (First Steps, Bookworm, Scholar, On Fire, Unstoppable, Century, Perfectionist, Crowned, Rich) evaluated server-side from authoritative counters, unlocked exactly once (+10 gems each), shown on the profile badge shelf with unlock dates
 - Settings: daily goal (5/10/20/30/50 XP), sound-effects toggle (simulated), learning language
 
 ## Scalability notes
@@ -74,7 +75,7 @@ Seed counts: **3 courses · 9 units · 36 lessons · 288 exercises · 15 users**
 ```bash
 npm run lint        # ESLint (0 errors)
 npm run typecheck   # tsc --noEmit (strict)
-npm test            # 17 node:test unit tests (grading, streaks, schemas, pagination)
+npm test            # 19 node:test unit tests (grading, streaks, schemas, pagination)
 npm run build       # production build
 npm run seed        # seed (idempotent)
 npm run seed        # again — counts must be identical
@@ -104,6 +105,7 @@ All responses use the envelope `{ ok: true, data, meta? }` / `{ error: { code, m
 | GET | `/api/shop` | Yes | Shop items + balance |
 | POST | `/api/shop/buy` | Yes | Buy item with gems (400 insufficient, 409 owned) |
 | GET/PATCH | `/api/profile` | Yes | Stats; edit display name/avatar color (locked fields → 400) |
+| GET | `/api/achievements` | Yes | Lifetime achievement defs with locked/unlocked state, progress, unlock dates |
 | PATCH | `/api/settings` | Yes | Daily goal, sound toggle, active course |
 
 ## Simulation boundary
