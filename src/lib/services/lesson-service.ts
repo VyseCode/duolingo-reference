@@ -10,13 +10,17 @@ import { publish } from "../events";
 export interface PublicExercise {
   id: string; type: string; prompt: string; promptTranslation: string;
   options: string[]; pairs: { left: string; right: string }[]; transcript: string; order: number;
+  targetPhrase: string; pronunciationHint: string;
 }
 
-function toPublicExercise(e: { _id: unknown; type: string; prompt: string; promptTranslation: string; options: string[]; pairs: { left: string; right: string }[]; transcript: string; order: number }): PublicExercise {
+function toPublicExercise(e: { _id: unknown; type: string; prompt: string; promptTranslation: string; options: string[]; pairs: { left: string; right: string }[]; transcript: string; order: number; targetPhrase?: string; pronunciationHint?: string }): PublicExercise {
   return {
     id: String(e._id), type: e.type, prompt: e.prompt, promptTranslation: e.promptTranslation,
     options: e.options ?? [], pairs: (e.pairs ?? []).map((p) => ({ left: p.left, right: p.right })),
     transcript: e.transcript ?? "", order: e.order,
+    // Speaking (issue #1): the phrase + hint are the prompt itself and safe to show before answering.
+    // correctAnswer (the self-rating token) is never included — same rule as every other type.
+    targetPhrase: e.targetPhrase ?? "", pronunciationHint: e.pronunciationHint ?? "",
   };
 }
 
@@ -108,6 +112,11 @@ export async function submitAnswer(userId: string, attemptId: string, exerciseId
   if (!ex) throw notFound("Exercise not found");
   const expectedIndex = exercises.findIndex((e) => String(e._id) === exerciseId);
   if (expectedIndex !== attempt.currentIndex) throw badRequest("Exercises must be answered in order");
+  // Speaking (issue #1): only the two self-rating tokens are valid payloads; anything else is a 400,
+  // never silently graded. "need-practice" flows through the normal mistake path (heart loss in learn mode).
+  if (ex.type === "speaking" && answer !== "said-it-well" && answer !== "need-practice") {
+    throw badRequest("Speaking answers must be a self-rating: 'said-it-well' or 'need-practice'");
+  }
   const correct = gradeAnswer({ type: ex.type as never, correctAnswer: ex.correctAnswer, pairs: (ex.pairs ?? []).map((p) => ({ left: p.left ?? "", right: p.right ?? "" })) }, answer);
   const isPractice = attempt.mode === "practice";
   const xpGain = correct ? XP_PER_CORRECT : 0;
@@ -203,7 +212,9 @@ export async function submitAnswer(userId: string, attemptId: string, exerciseId
   }
 
   return {
-    correct, correctAnswer: ex.correctAnswer, xpEarned: completion ? completion.xpEarned : newXp,
+    // Speaking: never echo the self-rating token back as the "correct answer" — show the phrase to practise instead.
+    correct, correctAnswer: ex.type === "speaking" ? (ex.targetPhrase || ex.correctAnswer) : ex.correctAnswer,
+    xpEarned: completion ? completion.xpEarned : newXp,
     hearts: heartsNow, currentIndex: newIndex, totalExercises: exercises.length, finished, completion,
   };
 }

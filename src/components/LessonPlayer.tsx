@@ -2,7 +2,7 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { apiPost, type AnswerData, type StartData } from "./api";
 import { ChunkyButton, ProgressBar } from "./ui";
-import { CheckIcon, HeartIcon, SpeakerIcon, XIcon } from "./icons";
+import { CheckIcon, HeartIcon, MicIcon, SpeakerIcon, XIcon } from "./icons";
 
 interface Props {
   start: StartData;
@@ -21,6 +21,11 @@ export default function LessonPlayer({ start, onExit, onFinished, onHeartsChange
   const [busy, setBusy] = useState(false);
   const [showTranscript, setShowTranscript] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Simulated speaking (issue #1): fake hold-to-speak timer/waveform + self-rating. No microphone is ever used.
+  const [speakingHeld, setSpeakingHeld] = useState(false);
+  const [speakSeconds, setSpeakSeconds] = useState(0);
+  const [selfRating, setSelfRating] = useState<string | null>(null);
+  const [showHint, setShowHint] = useState(false);
 
   const exercise = start.exercises[index];
   const total = start.exercises.length;
@@ -51,7 +56,15 @@ export default function LessonPlayer({ start, onExit, onFinished, onHeartsChange
 
   const resetExercise = useCallback(() => {
     setSelected(null); setTyped(""); setMatched([]); setLeftPick(null); setFeedback(null); setShowTranscript(false); setError(null);
+    setSpeakingHeld(false); setSpeakSeconds(0); setSelfRating(null); setShowHint(false);
   }, []);
+
+  // Fake speaking timer: ticks only while the simulated hold button is pressed.
+  useEffect(() => {
+    if (!speakingHeld) return;
+    const t = window.setInterval(() => setSpeakSeconds((s) => s + 1), 1000);
+    return () => window.clearInterval(t);
+  }, [speakingHeld]);
 
   useEffect(() => {
     let cancelled = false;
@@ -61,6 +74,7 @@ export default function LessonPlayer({ start, onExit, onFinished, onHeartsChange
 
   const currentAnswer = (): string | string[] | null => {
     if (!exercise) return null;
+    if (exercise.type === "speaking") return selfRating;
     if (exercise.type === "translate") return typed.trim() ? typed.trim() : null;
     if (exercise.type === "matching") return matched.length === exercise.pairs.length ? matched : null;
     return selected;
@@ -177,6 +191,64 @@ export default function LessonPlayer({ start, onExit, onFinished, onHeartsChange
           </div>
         )}
 
+        {exercise.type === "speaking" && (
+          <div className="mt-6 rounded-2xl border-2 border-line bg-soft p-4 text-center">
+            <p className="text-xs font-extrabold uppercase tracking-widest text-ink-muted">Say it out loud</p>
+            <p className="mt-2 text-2xl font-extrabold text-ink">“{exercise.targetPhrase}”</p>
+            {exercise.pronunciationHint && (
+              <div className="mt-3">
+                <button type="button" onClick={() => setShowHint((s) => !s)} aria-expanded={showHint} className="inline-flex items-center gap-2 font-extrabold text-info">
+                  <SpeakerIcon size={20} /> {showHint ? "Hide pronunciation hint" : "Show pronunciation hint"}
+                </button>
+                {showHint && <p className="mt-2 text-lg font-bold tracking-wide text-ink">{exercise.pronunciationHint}</p>}
+              </div>
+            )}
+            <div className="mt-4 flex flex-col items-center gap-2">
+              <button
+                type="button" disabled={Boolean(feedback)}
+                onPointerDown={() => setSpeakingHeld(true)}
+                onPointerUp={() => setSpeakingHeld(false)}
+                onPointerLeave={() => setSpeakingHeld(false)}
+                onKeyDown={(e) => { if (e.key === " " || e.key === "Enter") setSpeakingHeld(true); }}
+                onKeyUp={() => setSpeakingHeld(false)}
+                aria-pressed={speakingHeld}
+                aria-label="Hold to speak (simulated)"
+                className={`chunky inline-flex h-16 w-16 items-center justify-center rounded-full border-2 text-white ${speakingHeld ? "border-danger-dark bg-danger" : "border-info-dark bg-info"}`}
+                style={{ borderBottomColor: speakingHeld ? "#ea2b2b" : "#1899d6" }}
+              >
+                <MicIcon size={28} />
+              </button>
+              <span className="text-sm font-extrabold text-ink-muted" aria-live="polite">
+                {speakingHeld ? `Speaking… ${speakSeconds}s (simulated)` : "Hold to speak (simulated)"}
+              </span>
+              {speakingHeld && (
+                <span className="flex items-end gap-1" aria-hidden="true">
+                  {[0, 1, 2, 3, 4, 5, 6].map((i) => (
+                    <span key={i} className="animate-pulse w-1.5 rounded-full bg-info" style={{ height: `${10 + ((speakSeconds + i) % 4) * 7}px` }} />
+                  ))}
+                </span>
+              )}
+            </div>
+            <p className="mt-3 text-xs font-bold text-ink-muted">Simulated speaking — your microphone is not used. No audio is recorded or analysed.</p>
+            <div className="mt-4 grid gap-3 sm:grid-cols-2" role="group" aria-label="How did you do?">
+              <button
+                type="button" disabled={Boolean(feedback)} onClick={() => setSelfRating("said-it-well")} aria-pressed={selfRating === "said-it-well"}
+                className={`chunky rounded-2xl border-2 px-4 py-3 font-bold ${selfRating === "said-it-well" ? "border-brand bg-brand-light text-brand-dark" : "border-line bg-white text-ink hover:bg-soft"}`}
+                style={{ borderBottomColor: selfRating === "said-it-well" ? "#58a700" : "#e5e5e5" }}
+              >
+                I said it well
+              </button>
+              <button
+                type="button" disabled={Boolean(feedback)} onClick={() => setSelfRating("need-practice")} aria-pressed={selfRating === "need-practice"}
+                className={`chunky rounded-2xl border-2 px-4 py-3 font-bold ${selfRating === "need-practice" ? "border-warn bg-soft text-ink" : "border-line bg-white text-ink hover:bg-soft"}`}
+                style={{ borderBottomColor: selfRating === "need-practice" ? "#e08600" : "#e5e5e5" }}
+              >
+                I need practice
+              </button>
+            </div>
+          </div>
+        )}
+
         {exercise.type === "matching" && (
           <div className="mt-6 grid grid-cols-2 gap-6">
             <div className="grid gap-2">
@@ -212,9 +284,10 @@ export default function LessonPlayer({ start, onExit, onFinished, onHeartsChange
       {feedback ? (
         <div className={`animate-slide-up mt-6 rounded-2xl p-4 ${feedback.correct ? "bg-brand-light" : "bg-danger-light"}`} role="status">
           <p className={`flex items-center gap-2 text-lg font-extrabold ${feedback.correct ? "text-brand-dark" : "text-danger-dark"}`}>
-            <CheckIcon size={22} /> {feedback.correct ? "Excellent!" : "Correct answer:"}
+            <CheckIcon size={22} /> {feedback.correct ? "Excellent!" : exercise.type === "speaking" ? "Keep practising:" : "Correct answer:"}
           </p>
           {!feedback.correct && <p className="mt-1 font-bold text-ink">{feedback.answer}</p>}
+          {exercise.type === "speaking" && feedback.correct && <p className="mt-1 font-bold text-ink">“{exercise.targetPhrase}” — nice work!</p>}
           <div className="mt-3 flex justify-end">
             <ChunkyButton onClick={next} variant={feedback.correct ? "primary" : "danger"}>Continue</ChunkyButton>
           </div>

@@ -9,7 +9,7 @@ export interface Course { id: string; slug: string; name: string; nativeName: st
 export interface PathLesson { id: string; title: string; order: number; state: "completed" | "current" | "locked"; crownLevel: number }
 export interface PathUnit { id: string; title: string; guideText: string; color: string; order: number; lessons: PathLesson[] }
 export interface PathData { course: Course; units: PathUnit[]; completedCount: number; totalLessons: number }
-export interface PublicExercise { id: string; type: string; prompt: string; promptTranslation: string; options: string[]; pairs: { left: string; right: string }[]; transcript: string; order: number }
+export interface PublicExercise { id: string; type: string; prompt: string; promptTranslation: string; options: string[]; pairs: { left: string; right: string }[]; transcript: string; order: number; targetPhrase: string; pronunciationHint: string }
 export interface StartData { attemptId: string; lessonId: string; lessonTitle: string; mode: string; exercises: PublicExercise[]; currentIndex: number; correctCount: number; answeredCount: number; xpEarned: number; resumed: boolean }
 export interface AnswerData { correct: boolean; correctAnswer: string; xpEarned: number; hearts: number; currentIndex: number; totalExercises: number; finished: boolean; completion?: { xpEarned: number; accuracy: number; correctCount: number; total: number; mistakes: number; durationSec: number; gemsEarned: number; streak: number; crownLevel: number } }
 export interface LeaderboardEntry { rank: number; userId: string; displayName: string; username: string; avatarColor: string; weeklyXp: number; xp: number; streak: number; league: string; isYou: boolean }
