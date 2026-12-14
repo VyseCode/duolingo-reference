@@ -14,7 +14,7 @@
 - Course catalog with search (`q`, regex-escaped, clamped), switch active course
 
 **Lesson engine (all server-graded — client XP is never trusted)**
-- 5 exercise types: multiple-choice, fill-in-the-blank, matching pairs, translate (accent-insensitive), listening (simulated — transcript toggle, no audio files)
+- 6 exercise types: multiple-choice, fill-in-the-blank, matching pairs, translate (accent-insensitive), listening (simulated — transcript toggle, no audio files), speaking (simulated — hold-to-speak button with fake waveform/timer, pronunciation hint, self-rating; no microphone)
 - Hearts: lose 1 per mistake in learn mode; timer-based refill (simulated, 1 per 10 min, capped at 5); 0 hearts blocks new lessons
 - XP: +2 per correct answer, +5 completion bonus (+3 perfect bonus), practice mode pays reduced XP and raises crowns
 - Streak: increments on first completion of the day; streak freezes auto-apply on gaps (simulated inventory)
@@ -67,14 +67,14 @@ npm run dev                  # http://127.0.0.1:4004
 | `demo@lingua.test` | `Demo1234!` | Learner with partial progress (1 lesson done, crown 1, 64 XP, 3-day streak) | Continue the path — lesson 2 is current |
 | `mia_explores@example.test` (+ 13 more seeded learners) | `Demo1234!` | Leaderboard rivals | Open Leaderboard to see weekly XP rankings |
 
-Seed counts: **3 courses · 9 units · 36 lessons · 288 exercises · 15 users** (14 learners + demo).
+Seed counts: **3 courses · 9 units · 36 lessons · 324 exercises · 15 users** (14 learners + demo).
 
 ## Checks
 
 ```bash
 npm run lint        # ESLint (0 errors)
 npm run typecheck   # tsc --noEmit (strict)
-npm test            # 17 node:test unit tests (grading, streaks, schemas, pagination)
+npm test            # 19 node:test unit tests (grading, streaks, schemas, pagination)
 npm run build       # production build
 npm run seed        # seed (idempotent)
 npm run seed        # again — counts must be identical
@@ -110,7 +110,7 @@ All responses use the envelope `{ ok: true, data, meta? }` / `{ error: { code, m
 
 **Real:** auth (bcrypt + JWT), authorization (ownership hiding, lesson locking), grading, XP/streak/gems/hearts accounting, leaderboard/quest/shop state machines, persistence, resume.
 
-**Simulated (labeled in UI):** listening audio (transcript toggle, no audio files), sound effects (persisted preference only), heart timer refill (10-minute simulated interval), streak-freeze gap protection, shop purchases (gems only, no real money), weekly league promotion. Seams: `lib/events.ts#publish` for realtime, service interfaces for payments/email.
+**Simulated (labeled in UI):** listening audio (transcript toggle, no audio files), speaking practice (hold-to-speak simulation + self-rating — microphone never used, no audio captured or analysed), sound effects (persisted preference only), heart timer refill (10-minute simulated interval), streak-freeze gap protection, shop purchases (gems only, no real money), weekly league promotion. Seams: `lib/events.ts#publish` for realtime, service interfaces for payments/email.
 
 ## Known limitations
 

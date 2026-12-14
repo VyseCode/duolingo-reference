@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { gradeAnswer, normalizeAnswer, computeStreak, weekKeyOf, leagueForXp, computeRefilledHearts, accuracyOf, dayKeyOf, addDays } from "../src/lib/grading";
+import { gradeAnswer, normalizeAnswer, computeStreak, weekKeyOf, leagueForXp, computeRefilledHearts, accuracyOf, dayKeyOf, addDays, SPEAKING_WELL, SPEAKING_PRACTICE } from "../src/lib/grading";
 import { registerSchema, loginSchema, profilePatchSchema, settingsPatchSchema, answerSchema } from "../src/lib/schemas";
 import { clampLimit, escapeRegex } from "../src/lib/pagination";
 
@@ -29,6 +29,17 @@ test("gradeAnswer matching all-or-nothing", () => {
   assert.equal(gradeAnswer(ex, ["Adiós=Goodbye", "Hola=Hello"]), true);
   assert.equal(gradeAnswer(ex, ["Hola=Hello"]), false);
   assert.equal(gradeAnswer(ex, ["Hola=Goodbye", "Adiós=Hello"]), false);
+});
+
+test("gradeAnswer speaking: self-rating only (issue #1)", () => {
+  const ex = { type: "speaking" as const, correctAnswer: SPEAKING_WELL };
+  assert.equal(gradeAnswer(ex, SPEAKING_WELL), true);
+  assert.equal(gradeAnswer(ex, SPEAKING_PRACTICE), false);
+  // Invalid payloads are never correct: free text, the phrase itself, arrays, empty string.
+  assert.equal(gradeAnswer(ex, "Buenos días"), false);
+  assert.equal(gradeAnswer(ex, ""), false);
+  assert.equal(gradeAnswer(ex, [SPEAKING_WELL]), false);
+  assert.equal(gradeAnswer(ex, "SAID-IT-WELL"), false);
 });
 
 test("computeStreak first day, consecutive, same day, gap with/without freeze", () => {
@@ -111,6 +122,14 @@ test("answerSchema accepts string or string array, rejects others", () => {
   assert.equal(answerSchema.safeParse({ exerciseId: id, answer: ["a=b"] }).success, true);
   assert.equal(answerSchema.safeParse({ exerciseId: id, answer: 42 }).success, false);
   assert.equal(answerSchema.safeParse({ exerciseId: "bad", answer: "x" }).success, false);
+});
+
+test("answerSchema accepts speaking self-rating tokens, rejects non-string payloads", () => {
+  const id = "507f1f77bcf86cd799439011";
+  assert.equal(answerSchema.safeParse({ exerciseId: id, answer: "said-it-well" }).success, true);
+  assert.equal(answerSchema.safeParse({ exerciseId: id, answer: "need-practice" }).success, true);
+  assert.equal(answerSchema.safeParse({ exerciseId: id, answer: 42 }).success, false);
+  assert.equal(answerSchema.safeParse({ exerciseId: id, answer: null }).success, false);
 });
 
 test("clampLimit clamps to 1..100", () => {

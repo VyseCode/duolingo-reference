@@ -24,6 +24,7 @@ export const UserIcon = (p: P) => base(p, <><circle cx="12" cy="8" r="4" /><path
 export const GearIcon = (p: P) => base(p, <><circle cx="12" cy="12" r="3.2" /><path d="M12 2v3M12 19v3M2 12h3M19 12h3M4.9 4.9l2.1 2.1M17 17l2.1 2.1M19.1 4.9L17 7M7 17l-2.1 2.1" /></>);
 export const HomeIcon = (p: P) => base(p, <path d="M3 11l9-8 9 8M5 9.5V21h14V9.5" />);
 export const SpeakerIcon = (p: P) => base(p, <><path d="M4 9v6h4l5 4V5L8 9H4z" fill="currentColor" stroke="none" /><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" /></>);
+export const MicIcon = (p: P) => base(p, <><rect x="9" y="2" width="6" height="12" rx="3" /><path d="M5 10a7 7 0 0 0 14 0M12 19v3" /></>);
 export const XIcon = (p: P) => base(p, <path d="M5 5l14 14M19 5L5 19" />);
 export const ChevronRightIcon = (p: P) => base(p, <path d="M9 5l7 7-7 7" />);
 export const CrownIcon = (p: P) => base(p, <path d="M3 18h18M4 18l-1-9 5 4 4-7 4 7 5-4-1 9H4z" fill="currentColor" stroke="none" />);

@@ -61,13 +61,16 @@ const exerciseSchema = new Schema(
   {
     seedKey: { type: String, required: true, unique: true },
     lessonId: { type: Schema.Types.ObjectId, ref: "Lesson", required: true },
-    type: { type: String, required: true, enum: ["multiple-choice", "fill-blank", "matching", "translate", "listening"] },
+    type: { type: String, required: true, enum: ["multiple-choice", "fill-blank", "matching", "translate", "listening", "speaking"] },
     prompt: { type: String, required: true },
     promptTranslation: { type: String, default: "" },
     options: { type: [String], default: [] },
     correctAnswer: { type: String, required: true },
     pairs: { type: [{ left: String, right: String, _id: false }], default: [] },
     transcript: { type: String, default: "" },
+    // Speaking exercises only (simulated, issue #1): phrase to say aloud + fictional syllable hint.
+    targetPhrase: { type: String, default: "" },
+    pronunciationHint: { type: String, default: "" },
     order: { type: Number, required: true },
   },
   { timestamps: true, strict: true },

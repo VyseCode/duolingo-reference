@@ -1,6 +1,10 @@
 /** Pure domain logic: grading, XP, streaks, weeks, hearts refill. Unit-tested without DB. */
 
-export type ExerciseType = "multiple-choice" | "fill-blank" | "matching" | "translate" | "listening";
+export type ExerciseType = "multiple-choice" | "fill-blank" | "matching" | "translate" | "listening" | "speaking";
+
+/** Simulated speaking self-ratings (issue #1): the client submits one of these tokens; no audio is ever captured or analysed. */
+export const SPEAKING_WELL = "said-it-well";
+export const SPEAKING_PRACTICE = "need-practice";
 
 export interface GradeableExercise {
   type: ExerciseType;
@@ -27,6 +31,11 @@ export function normalizeAnswer(s: string): string {
 }
 
 export function gradeAnswer(ex: GradeableExercise, answer: string | string[]): boolean {
+  if (ex.type === "speaking") {
+    // Simulated self-assessment only (issue #1): "said-it-well" is correct, "need-practice" is a mistake.
+    // Any other payload (including the target phrase itself) is rejected as incorrect — never trusted as speech.
+    return answer === SPEAKING_WELL;
+  }
   if (ex.type === "matching") {
     if (!Array.isArray(answer) || !ex.pairs || ex.pairs.length === 0) return false;
     const expected = new Set(ex.pairs.map((p) => `${normalizeAnswer(p.left)}=${normalizeAnswer(p.right)}`));
