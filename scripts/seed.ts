@@ -13,9 +13,10 @@ import { Course, Exercise, Lesson, LessonProgress, Unit, User } from "../src/lib
 import { weekKeyOf, dayKeyOf } from "../src/lib/grading";
 
 type ExDef = {
-  type: "multiple-choice" | "fill-blank" | "matching" | "translate" | "listening";
+  type: "multiple-choice" | "fill-blank" | "matching" | "translate" | "listening" | "speaking";
   prompt: string; promptTranslation?: string; options?: string[]; correctAnswer: string;
   pairs?: { left: string; right: string }[]; transcript?: string;
+  targetPhrase?: string; pronunciationHint?: string;
 };
 
 const COURSES = [
@@ -41,6 +42,10 @@ function mt(pairs: { left: string; right: string }[]): ExDef {
 function li(transcript: string, prompt: string, correct: string, wrong: string[], promptTranslation = ""): ExDef {
   return { type: "listening", prompt, correctAnswer: correct, options: [correct, ...wrong], transcript, promptTranslation };
 }
+// Simulated speaking (issue #1): correctAnswer is the self-rating token the server expects — never shown to the client.
+function sp(targetPhrase: string, pronunciationHint: string, promptTranslation = ""): ExDef {
+  return { type: "speaking", prompt: "Say it out loud (simulated)", correctAnswer: "said-it-well", targetPhrase, pronunciationHint, promptTranslation };
+}
 
 const SPANISH_UNITS: { title: string; guideText: string; lessons: { title: string; exercises: ExDef[] }[] }[] = [
   {
@@ -55,6 +60,7 @@ const SPANISH_UNITS: { title: string; guideText: string; lessons: { title: strin
         mc("Which is 'please'?", "Por favor", ["De nada", "Perdón", "Claro"], "Por favor"),
         tr("Translate: Thank you very much", "Muchas gracias"),
         fb("Complete: Hasta ___ (See you ___)", "luego", ["luego", "pronto", "ahora"], "Hasta luego"),
+        sp("Buenos días", "BWEH-nos DEE-as", "Good morning"),
       ]},
       { title: "Introducing Yourself", exercises: [
         mc("How do you say 'My name is Ana'?", "Me llamo Ana", ["Soy Ana", "Estoy Ana", "Tengo Ana"], "Me llamo Ana"),
@@ -65,6 +71,7 @@ const SPANISH_UNITS: { title: string; guideText: string; lessons: { title: strin
         mc("Which means 'Nice to meet you'?", "Mucho gusto", ["Buen provecho", "Salud", "Bienvenido"], "Mucho gusto"),
         tr("Translate: Where are you from?", "¿De dónde eres?"),
         fb("Complete: Yo ___ de Chile. (I am from Chile)", "soy", ["soy", "eres", "es"], "Yo soy de Chile"),
+        sp("Me llamo Ana", "MEH YAH-mo AH-nah", "My name is Ana"),
       ]},
       { title: "Numbers & Time", exercises: [
         mc("What is 'three' in Spanish?", "Tres", ["Dos", "Cuatro", "Cinco"], "Tres"),
@@ -75,6 +82,7 @@ const SPANISH_UNITS: { title: string; guideText: string; lessons: { title: strin
         mc("Which is 'today'?", "Hoy", ["Mañana", "Ayer", "Ahora"], "Hoy"),
         tr("Translate: See you tomorrow", "Hasta mañana"),
         fb("Complete: ¿Qué hora ___? (What time is it?)", "es", ["es", "son", "está"], "¿Qué hora es?"),
+        sp("Son las tres", "SON las TRES", "It is three o'clock"),
       ]},
       { title: "Polite Phrases", exercises: [
         mc("How do you say 'Excuse me'?", "Perdón", ["Gracias", "Hola", "Adiós"], "Perdón"),
@@ -85,6 +93,7 @@ const SPANISH_UNITS: { title: string; guideText: string; lessons: { title: strin
         mc("Which means 'Of course'?", "Claro", ["Quizás", "También", "Todavía"], "Claro"),
         tr("Translate: Excuse me, please", "Perdón, por favor"),
         fb("Complete: Muchas ___ (Thank you very much)", "gracias", ["gracias", "favor", "veces"], "Muchas gracias"),
+        sp("Muchas gracias", "MOO-chas GRAH-see-as", "Thank you very much"),
       ]},
     ],
   },
@@ -100,6 +109,7 @@ const SPANISH_UNITS: { title: string; guideText: string; lessons: { title: strin
         mc("Which is 'the bill'?", "La cuenta", ["El menú", "La mesa", "El plato"], "La cuenta"),
         tr("Translate: The bill, please", "La cuenta, por favor"),
         fb("Complete: La cuenta, ___ favor", "por", ["por", "para", "con"], "La cuenta, por favor"),
+        sp("Un café con leche, por favor", "oon kah-FEH kon LEH-cheh, por fah-VOR", "A coffee with milk, please"),
       ]},
       { title: "Food Words", exercises: [
         mc("What is 'bread' in Spanish?", "Pan", ["Queso", "Arroz", "Pollo"], "Pan"),
@@ -110,6 +120,7 @@ const SPANISH_UNITS: { title: string; guideText: string; lessons: { title: strin
         mc("Which means 'rice'?", "Arroz", ["Pan", "Sopa", "Ensalada"], "Arroz"),
         tr("Translate: The soup is delicious", "La sopa está deliciosa"),
         fb("Complete: La ensalada está ___ (The salad is fresh)", "fresca", ["fresca", "fría", "rica"], "La ensalada está fresca"),
+        sp("La sopa está deliciosa", "lah SO-pah es-TAH deh-lee-see-OH-sah", "The soup is delicious"),
       ]},
       { title: "Ordering Politely", exercises: [
         mc("How do you say 'I would like...'?", "Quisiera", ["Quiero", "Tengo", "Puedo"], "Quisiera"),
@@ -120,6 +131,7 @@ const SPANISH_UNITS: { title: string; guideText: string; lessons: { title: strin
         mc("Which is 'menu'?", "El menú", ["La cuenta", "El plato", "La mesa"], "El menú"),
         tr("Translate: Can I see the menu?", "¿Puedo ver el menú?"),
         fb("Complete: ___ traerme agua? (Can you bring me water?)", "Puede", ["Puede", "Quiere", "Desea"], "¿Puede traerme agua?"),
+        sp("¿Puede traerme la cuenta?", "PWEH-deh trah-ER-meh lah KWEN-tah", "Can you bring me the bill?"),
       ]},
       { title: "Breakfast & Lunch", exercises: [
         mc("What is 'breakfast'?", "Desayuno", ["Almuerzo", "Cena", "Merienda"], "Desayuno"),
@@ -130,6 +142,7 @@ const SPANISH_UNITS: { title: string; guideText: string; lessons: { title: strin
         mc("Which means 'dinner'?", "Cena", ["Desayuno", "Almuerzo", "Merienda"], "Cena"),
         tr("Translate: Dinner is at nine", "La cena es a las nueve"),
         fb("Complete: Almuerzo a la ___ (Lunch at one)", "una", ["una", "uno", "dos"], "Almuerzo a la una"),
+        sp("La cena es a las nueve", "lah SEH-nah es ah las NWEH-veh", "Dinner is at nine"),
       ]},
     ],
   },
@@ -145,6 +158,7 @@ const SPANISH_UNITS: { title: string; guideText: string; lessons: { title: strin
         mc("Which means 'near'?", "Cerca", ["Lejos", "Aquí", "Allí"], "Cerca"),
         tr("Translate: The hotel is near here", "El hotel está cerca de aquí"),
         fb("Complete: Está ___ del parque (It is far from the park)", "lejos", ["lejos", "cerca", "aquí"], "Está lejos del parque"),
+        sp("¿Dónde está la estación?", "DON-deh es-TAH lah es-tah-see-ON", "Where is the station?"),
       ]},
       { title: "Left, Right, Straight", exercises: [
         mc("What is 'to the left'?", "A la izquierda", ["A la derecha", "Derecho", "Atrás"], "A la izquierda"),
@@ -155,6 +169,7 @@ const SPANISH_UNITS: { title: string; guideText: string; lessons: { title: strin
         mc("Which means 'straight ahead'?", "Derecho", ["Izquierda", "Derecha", "Cerca"], "Derecho"),
         tr("Translate: Go straight", "Siga derecho"),
         fb("Complete: Dos ___ más (Two more blocks)", "cuadras", ["cuadras", "calles", "veces"], "Dos cuadras más"),
+        sp("Siga derecho dos cuadras", "SEE-gah deh-REH-cho dos KWAH-dras", "Go straight two blocks"),
       ]},
       { title: "At the Hotel", exercises: [
         mc("How do you say 'reservation'?", "Reserva", ["Habitación", "Llave", "Recepción"], "Reserva"),
@@ -165,6 +180,7 @@ const SPANISH_UNITS: { title: string; guideText: string; lessons: { title: strin
         mc("Which is 'room'?", "Habitación", ["Reserva", "Llave", "Piso"], "Habitación"),
         tr("Translate: Your room is on the second floor", "Su habitación está en el segundo piso"),
         fb("Complete: La ___ está en recepción (The key is at reception)", "llave", ["llave", "reserva", "habitación"], "La llave"),
+        sp("Tengo una reserva", "TEN-go OO-nah reh-SER-vah", "I have a reservation"),
       ]},
       { title: "Getting Around", exercises: [
         mc("What is 'bus' in Spanish?", "Autobús", ["Tren", "Avión", "Barco"], "Autobús"),
@@ -175,6 +191,7 @@ const SPANISH_UNITS: { title: string; guideText: string; lessons: { title: strin
         mc("Which means 'train'?", "Tren", ["Autobús", "Avión", "Metro"], "Tren"),
         tr("Translate: The train leaves at ten", "El tren sale a las diez"),
         fb("Complete: El avión sale ___ la mañana (The plane leaves in the morning)", "por", ["por", "a", "en"], "por la mañana"),
+        sp("El tren sale a las diez", "el TREN SAH-leh ah las DEE-es", "The train leaves at ten"),
       ]},
     ],
   },
@@ -193,6 +210,7 @@ const FRENCH_UNITS: typeof SPANISH_UNITS = [
         mc("Which means 'thank you'?", "Merci", ["Bonjour", "Pardon", "Bienvenue"], "Merci"),
         tr("Translate: Thank you very much", "Merci beaucoup"),
         fb("Complete: Au ___ (Goodbye)", "revoir", ["revoir", "plaisir", "matin"], "Au revoir"),
+        sp("Bonjour", "bon-ZHOOR", "Hello"),
       ]},
       { title: "Se Présenter", exercises: [
         mc("How do you say 'My name is...?'", "Je m'appelle...", ["Je suis...", "J'ai...", "Je vais..."], "Je m'appelle"),
@@ -203,6 +221,7 @@ const FRENCH_UNITS: typeof SPANISH_UNITS = [
         mc("Which means 'Nice to meet you'?", "Enchanté", ["Bienvenue", "Salut", "Bonne nuit"], "Enchanté"),
         tr("Translate: Where are you from?", "Tu es d'où ?"),
         fb("Complete: ___ plaisir (Nice to meet you)", "Au", ["Au", "En", "Le"], "Au plaisir"),
+        sp("Enchanté", "on-shon-TAY", "Nice to meet you"),
       ]},
       { title: "Numbers & Days", exercises: [
         mc("What is 'two' in French?", "Deux", ["Un", "Trois", "Quatre"], "Deux"),
@@ -213,6 +232,7 @@ const FRENCH_UNITS: typeof SPANISH_UNITS = [
         mc("Which means 'today'?", "Aujourd'hui", ["Demain", "Hier", "Maintenant"], "Aujourd'hui"),
         tr("Translate: See you tomorrow", "À demain"),
         fb("Complete: À ___ (See you tomorrow)", "demain", ["demain", "hier", "aujourd'hui"], "À demain"),
+        sp("À demain", "ah deh-MAN", "See you tomorrow"),
       ]},
       { title: "Politeness", exercises: [
         mc("How do you say 'please'?", "S'il vous plaît", ["Merci", "Pardon", "Bien sûr"], "S'il vous plaît"),
@@ -223,6 +243,7 @@ const FRENCH_UNITS: typeof SPANISH_UNITS = [
         mc("Which means 'of course'?", "Bien sûr", ["Peut-être", "Aussi", "Encore"], "Bien sûr"),
         tr("Translate: Of course", "Bien sûr"),
         fb("Complete: Merci ___ (Thank you very much)", "beaucoup", ["beaucoup", "bien", "trop"], "Merci beaucoup"),
+        sp("Merci beaucoup", "mair-SEE boh-KOO", "Thank you very much"),
       ]},
     ],
   },
@@ -238,6 +259,7 @@ const FRENCH_UNITS: typeof SPANISH_UNITS = [
         mc("Which is 'the bill'?", "L'addition", ["Le menu", "La table", "Le plat"], "L'addition"),
         tr("Translate: The bill, please", "L'addition, s'il vous plaît"),
         fb("Complete: L'___, s'il vous plaît (The bill, please)", "addition", ["addition", "menu", "table"], "L'addition"),
+        sp("Un café, s'il vous plaît", "an kah-FAY, seel voo PLAY", "A coffee, please"),
       ]},
       { title: "Food Words", exercises: [
         mc("What is 'bread' in French?", "Pain", ["Fromage", "Riz", "Poulet"], "Pain"),
@@ -248,6 +270,7 @@ const FRENCH_UNITS: typeof SPANISH_UNITS = [
         mc("Which means 'rice'?", "Riz", ["Pain", "Soupe", "Salade"], "Riz"),
         tr("Translate: The soup is delicious", "La soupe est délicieuse"),
         fb("Complete: La salade est ___ (The salad is fresh)", "fraîche", ["fraîche", "froide", "bonne"], "La salade est fraîche"),
+        sp("La soupe est délicieuse", "lah SOOP ay day-lee-see-EUZ", "The soup is delicious"),
       ]},
       { title: "Ordering", exercises: [
         mc("How do you say 'I would like...'?", "Je voudrais", ["Je veux", "J'ai", "Je peux"], "Je voudrais"),
@@ -258,6 +281,7 @@ const FRENCH_UNITS: typeof SPANISH_UNITS = [
         mc("Which is 'menu'?", "Le menu", ["L'addition", "Le plat", "La table"], "Le menu"),
         tr("Translate: Can I see the menu?", "Je peux voir le menu ?"),
         fb("Complete: ___ m'apporter de l'eau ? (Can you bring me water?)", "Pouvez-vous", ["Pouvez-vous", "Voulez-vous", "Désirez-vous"], "Pouvez-vous m'apporter de l'eau ?"),
+        sp("Pouvez-vous m'apporter l'addition ?", "poo-vay-VOO mah-por-TAY lah-dee-see-ON", "Can you bring me the bill?"),
       ]},
       { title: "Meals", exercises: [
         mc("What is 'breakfast'?", "Petit déjeuner", ["Déjeuner", "Dîner", "Goûter"], "Petit déjeuner"),
@@ -268,6 +292,7 @@ const FRENCH_UNITS: typeof SPANISH_UNITS = [
         mc("Which means 'dinner'?", "Dîner", ["Petit déjeuner", "Déjeuner", "Goûter"], "Dîner"),
         tr("Translate: Dinner is at nine", "Le dîner est à neuf heures"),
         fb("Complete: Déjeuner à une ___ (Lunch at one o'clock)", "heure", ["heure", "heures", "fois"], "à une heure"),
+        sp("Le dîner est à neuf heures", "luh dee-NAY ay tah nuv ER", "Dinner is at nine"),
       ]},
     ],
   },
@@ -283,6 +308,7 @@ const FRENCH_UNITS: typeof SPANISH_UNITS = [
         mc("Which means 'near'?", "Près", ["Loin", "Ici", "Là-bas"], "Près"),
         tr("Translate: The hotel is near here", "L'hôtel est près d'ici"),
         fb("Complete: C'est ___ du parc (It is far from the park)", "loin", ["loin", "près", "ici"], "C'est loin du parc"),
+        sp("Où est la gare ?", "oo ay lah GAR", "Where is the station?"),
       ]},
       { title: "Left & Right", exercises: [
         mc("What is 'to the left'?", "À gauche", ["À droite", "Tout droit", "Derrière"], "À gauche"),
@@ -293,6 +319,7 @@ const FRENCH_UNITS: typeof SPANISH_UNITS = [
         mc("Which means 'straight ahead'?", "Tout droit", ["Gauche", "Droite", "Près"], "Tout droit"),
         tr("Translate: Go straight ahead", "Continuez tout droit"),
         fb("Complete: Deux ___ plus loin (Two streets further)", "rues", ["rues", "fois", "jours"], "Deux rues plus loin"),
+        sp("Continuez tout droit", "kon-tee-nway too DRWA", "Go straight ahead"),
       ]},
       { title: "At the Hotel", exercises: [
         mc("How do you say 'reservation'?", "Réservation", ["Chambre", "Clé", "Réception"], "Réservation"),
@@ -303,6 +330,7 @@ const FRENCH_UNITS: typeof SPANISH_UNITS = [
         mc("Which is 'room'?", "Chambre", ["Réservation", "Clé", "Étage"], "Chambre"),
         tr("Translate: Your room is on the second floor", "Votre chambre est au deuxième étage"),
         fb("Complete: La ___ est à la réception (The key is at reception)", "clé", ["clé", "réservation", "chambre"], "La clé"),
+        sp("J'ai une réservation", "zhay oon ray-zair-vah-see-ON", "I have a reservation"),
       ]},
       { title: "Getting Around", exercises: [
         mc("What is 'bus' in French?", "Bus", ["Train", "Avion", "Bateau"], "Bus"),
@@ -313,6 +341,7 @@ const FRENCH_UNITS: typeof SPANISH_UNITS = [
         mc("Which means 'train'?", "Train", ["Bus", "Avion", "Métro"], "Train"),
         tr("Translate: The train leaves at ten", "Le train part à dix heures"),
         fb("Complete: L'avion part le ___ (The plane leaves in the morning)", "matin", ["matin", "soir", "jour"], "le matin"),
+        sp("Le train part à dix heures", "luh tran par tah deez ER", "The train leaves at ten"),
       ]},
     ],
   },
@@ -331,6 +360,7 @@ const GERMAN_UNITS: typeof SPANISH_UNITS = [
         mc("Which means 'thank you'?", "Danke", ["Hallo", "Entschuldigung", "Willkommen"], "Danke"),
         tr("Translate: Thank you very much", "Vielen Dank"),
         fb("Complete: Auf ___ (Goodbye)", "Wiedersehen", ["Wiedersehen", "Morgen", "Tag"], "Auf Wiedersehen"),
+        sp("Guten Morgen", "GOO-ten MOR-gen", "Good morning"),
       ]},
       { title: "Sich Vorstellen", exercises: [
         mc("How do you say 'My name is...?'", "Ich heiße...", ["Ich bin...", "Ich habe...", "Ich gehe..."], "Ich heiße"),
@@ -341,6 +371,7 @@ const GERMAN_UNITS: typeof SPANISH_UNITS = [
         mc("Which means 'Nice to meet you'?", "Freut mich", ["Willkommen", "Hallo", "Gute Nacht"], "Freut mich"),
         tr("Translate: Where are you from?", "Woher bist du?"),
         fb("Complete: ___ mich (Nice to meet you)", "Freut", ["Freut", "Guten", "Vielen"], "Freut mich"),
+        sp("Freut mich", "froyt meesh", "Nice to meet you"),
       ]},
       { title: "Numbers & Days", exercises: [
         mc("What is 'two' in German?", "Zwei", ["Eins", "Drei", "Vier"], "Zwei"),
@@ -351,6 +382,7 @@ const GERMAN_UNITS: typeof SPANISH_UNITS = [
         mc("Which means 'today'?", "Heute", ["Morgen", "Gestern", "Jetzt"], "Heute"),
         tr("Translate: See you tomorrow", "Bis morgen"),
         fb("Complete: Bis ___ (See you tomorrow)", "morgen", ["morgen", "gestern", "heute"], "Bis morgen"),
+        sp("Bis morgen", "bis MOR-gen", "See you tomorrow"),
       ]},
       { title: "Politeness", exercises: [
         mc("How do you say 'please'?", "Bitte", ["Danke", "Entschuldigung", "Natürlich"], "Bitte"),
@@ -361,6 +393,7 @@ const GERMAN_UNITS: typeof SPANISH_UNITS = [
         mc("Which means 'of course'?", "Natürlich", ["Vielleicht", "Auch", "Noch"], "Natürlich"),
         tr("Translate: Of course", "Natürlich"),
         fb("Complete: Vielen ___ (Thank you very much)", "Dank", ["Dank", "Bitte", "Mal"], "Vielen Dank"),
+        sp("Vielen Dank", "FEE-len dahnk", "Thank you very much"),
       ]},
     ],
   },
@@ -376,6 +409,7 @@ const GERMAN_UNITS: typeof SPANISH_UNITS = [
         mc("Which is 'the bill'?", "Die Rechnung", ["Die Speisekarte", "Der Tisch", "Das Gericht"], "Die Rechnung"),
         tr("Translate: The bill, please", "Die Rechnung, bitte"),
         fb("Complete: Die ___, bitte (The bill, please)", "Rechnung", ["Rechnung", "Speisekarte", "Tisch"], "Die Rechnung"),
+        sp("Einen Kaffee, bitte", "EY-nen KAH-fay, BIT-teh", "A coffee, please"),
       ]},
       { title: "Food Words", exercises: [
         mc("What is 'bread' in German?", "Brot", ["Käse", "Reis", "Hähnchen"], "Brot"),
@@ -386,6 +420,7 @@ const GERMAN_UNITS: typeof SPANISH_UNITS = [
         mc("Which means 'rice'?", "Reis", ["Brot", "Suppe", "Salat"], "Reis"),
         tr("Translate: The soup is delicious", "Die Suppe ist lecker"),
         fb("Complete: Der Salat ist ___ (The salad is fresh)", "frisch", ["frisch", "kalt", "gut"], "Der Salat ist frisch"),
+        sp("Die Suppe ist lecker", "dee ZOOP-eh ist LEK-er", "The soup is delicious"),
       ]},
       { title: "Ordering", exercises: [
         mc("How do you say 'I would like...'?", "Ich möchte", ["Ich will", "Ich habe", "Ich kann"], "Ich möchte"),
@@ -396,6 +431,7 @@ const GERMAN_UNITS: typeof SPANISH_UNITS = [
         mc("Which is 'menu'?", "Die Speisekarte", ["Die Rechnung", "Das Gericht", "Der Tisch"], "Die Speisekarte"),
         tr("Translate: Can I see the menu?", "Kann ich die Speisekarte sehen?"),
         fb("Complete: ___ Sie mir Wasser bringen? (Can you bring me water?)", "Können", ["Können", "Wollen", "Möchten"], "Können Sie mir Wasser bringen?"),
+        sp("Können Sie mir die Rechnung bringen?", "KERN-en zee meer dee REKH-noong BRING-en", "Can you bring me the bill?"),
       ]},
       { title: "Meals", exercises: [
         mc("What is 'breakfast'?", "Frühstück", ["Mittagessen", "Abendessen", "Snack"], "Frühstück"),
@@ -406,6 +442,7 @@ const GERMAN_UNITS: typeof SPANISH_UNITS = [
         mc("Which means 'dinner'?", "Abendessen", ["Frühstück", "Mittagessen", "Snack"], "Abendessen"),
         tr("Translate: Dinner is at nine", "Das Abendessen ist um neun"),
         fb("Complete: Mittagessen um ___ Uhr (Lunch at one o'clock)", "eins", ["eins", "ein", "zwei"], "um eins Uhr"),
+        sp("Das Abendessen ist um neun", "das AH-bent-es-en ist oom noyn", "Dinner is at nine"),
       ]},
     ],
   },
@@ -421,6 +458,7 @@ const GERMAN_UNITS: typeof SPANISH_UNITS = [
         mc("Which means 'near'?", "In der Nähe", ["Weit weg", "Hier", "Dort"], "In der Nähe"),
         tr("Translate: The hotel is near here", "Das Hotel ist in der Nähe"),
         fb("Complete: Es ist ___ vom Park (It is far from the park)", "weit weg", ["weit weg", "in der Nähe", "hier"], "Es ist weit weg vom Park"),
+        sp("Wo ist der Bahnhof?", "vo ist dair BAHN-hohf", "Where is the station?"),
       ]},
       { title: "Left & Right", exercises: [
         mc("What is 'to the left'?", "Nach links", ["Nach rechts", "Geradeaus", "Zurück"], "Nach links"),
@@ -431,6 +469,7 @@ const GERMAN_UNITS: typeof SPANISH_UNITS = [
         mc("Which means 'straight ahead'?", "Geradeaus", ["Links", "Rechts", "In der Nähe"], "Geradeaus"),
         tr("Translate: Go straight ahead", "Gehen Sie geradeaus"),
         fb("Complete: Zwei ___ weiter (Two streets further)", "Straßen", ["Straßen", "Mal", "Tage"], "Zwei Straßen weiter"),
+        sp("Gehen Sie geradeaus", "GEH-en zee geh-RAH-deh-ows", "Go straight ahead"),
       ]},
       { title: "At the Hotel", exercises: [
         mc("How do you say 'reservation'?", "Reservierung", ["Zimmer", "Schlüssel", "Rezeption"], "Reservierung"),
@@ -441,6 +480,7 @@ const GERMAN_UNITS: typeof SPANISH_UNITS = [
         mc("Which is 'room'?", "Zimmer", ["Reservierung", "Schlüssel", "Stock"], "Zimmer"),
         tr("Translate: Your room is on the second floor", "Ihr Zimmer ist im zweiten Stock"),
         fb("Complete: Der ___ ist an der Rezeption (The key is at reception)", "Schlüssel", ["Schlüssel", "Reservierung", "Zimmer"], "Der Schlüssel"),
+        sp("Ich habe eine Reservierung", "eesh HAH-beh EY-neh reh-zer-VEE-roong", "I have a reservation"),
       ]},
       { title: "Getting Around", exercises: [
         mc("What is 'bus' in German?", "Bus", ["Zug", "Flugzeug", "Schiff"], "Bus"),
@@ -451,6 +491,7 @@ const GERMAN_UNITS: typeof SPANISH_UNITS = [
         mc("Which means 'train'?", "Zug", ["Bus", "Flugzeug", "U-Bahn"], "Zug"),
         tr("Translate: The train leaves at ten", "Der Zug fährt um zehn Uhr ab"),
         fb("Complete: Das Flugzeug startet am ___ (The plane leaves in the morning)", "Morgen", ["Morgen", "Abend", "Tag"], "am Morgen"),
+        sp("Der Zug fährt um zehn Uhr ab", "dair tsook fairt oom tsayn oor ap", "The train leaves at ten"),
       ]},
     ],
   },
@@ -537,7 +578,8 @@ async function main() {
               $setOnInsert: {
                 seedKey: exKey, lessonId: lessonDoc!._id, type: ex.type, prompt: ex.prompt,
                 promptTranslation: ex.promptTranslation ?? "", options: ex.options ?? [],
-                correctAnswer: ex.correctAnswer, pairs: ex.pairs ?? [], transcript: ex.transcript ?? "", order: ei + 1,
+                correctAnswer: ex.correctAnswer, pairs: ex.pairs ?? [], transcript: ex.transcript ?? "",
+                targetPhrase: ex.targetPhrase ?? "", pronunciationHint: ex.pronunciationHint ?? "", order: ei + 1,
               },
             },
             { upsert: true },

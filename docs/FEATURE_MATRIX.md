@@ -16,6 +16,7 @@ Fictional brand **Lingua** (geometric owl-like SVG mark, drawn fresh). Inspired 
 | 10 | Matching pairs | User | Tap pairs → server grades set | same answer endpoint | Lesson player | partial credit none, all-or-nothing | 1 |
 | 11 | Translate | User | Type translation → normalized compare | same answer endpoint | Lesson player | accent-insensitive normalize | 1 |
 | 12 | Listening (simulated) | User | Play button (simulated) → transcript toggle → answer MC | same answer endpoint | Lesson player | no audio files; labeled simulated | 1 |
+| 12b | Speaking (simulated) | User | Hold-to-speak (fake waveform/timer) → pronunciation hint → self-rating "said it well / need practice" | same answer endpoint (self-rating token) | Lesson player | no microphone/audio; invalid payload 400; "need practice" = mistake (heart loss in learn mode) | 1 |
 | 13 | Hearts | User | Lose on mistake; refill in shop or timer-sim | User.hearts, POST /api/shop/buy | Top bar hearts | 0 hearts blocks new lesson | 0 |
 | 14 | XP award | System | +XP per correct, bonus on completion (server-side only) | Attempt completion service | Results screen, top bar | client XP never trusted | 0 |
 | 15 | Streak | System | First completion of day increments; freeze protects gap | User.streak, lastLessonDate | Top bar flame, profile | same-day repeat no double count | 0 |
