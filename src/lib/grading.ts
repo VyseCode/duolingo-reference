@@ -96,3 +96,39 @@ export function accuracyOf(correct: number, total: number): number {
   if (total <= 0) return 0;
   return Math.round((correct / total) * 100);
 }
+
+/** Lifetime achievements (issue #8): static defs + a pure evaluator over authoritative user counters. */
+export interface AchievementStats {
+  lessonsCompleted: number;
+  streak: number;
+  xp: number;
+  gemsEarnedTotal: number;
+  perfectLessons: number;
+  maxCrownLevel: number;
+}
+
+export interface AchievementDef {
+  id: string;
+  title: string;
+  description: string;
+  metric: keyof AchievementStats;
+  target: number;
+  rewardGems: number;
+}
+
+export const ACHIEVEMENT_DEFS: AchievementDef[] = [
+  { id: "first-steps", title: "First Steps", description: "Complete your first lesson", metric: "lessonsCompleted", target: 1, rewardGems: 10 },
+  { id: "bookworm", title: "Bookworm", description: "Complete 10 lessons", metric: "lessonsCompleted", target: 10, rewardGems: 10 },
+  { id: "scholar", title: "Scholar", description: "Complete 50 lessons", metric: "lessonsCompleted", target: 50, rewardGems: 10 },
+  { id: "on-fire", title: "On Fire", description: "Reach a 7-day streak", metric: "streak", target: 7, rewardGems: 10 },
+  { id: "unstoppable", title: "Unstoppable", description: "Reach a 30-day streak", metric: "streak", target: 30, rewardGems: 10 },
+  { id: "century", title: "Century", description: "Earn 1,000 total XP", metric: "xp", target: 1000, rewardGems: 10 },
+  { id: "perfectionist", title: "Perfectionist", description: "Finish a lesson with no mistakes", metric: "perfectLessons", target: 1, rewardGems: 10 },
+  { id: "crowned", title: "Crowned", description: "Reach crown level 5 on a lesson", metric: "maxCrownLevel", target: 5, rewardGems: 10 },
+  { id: "rich", title: "Rich", description: "Earn 500 gems over your lifetime", metric: "gemsEarnedTotal", target: 500, rewardGems: 10 },
+];
+
+/** Pure: which not-yet-unlocked achievements do these stats satisfy? Boundary is inclusive (>= target). */
+export function evaluateAchievements(stats: AchievementStats, alreadyUnlocked: ReadonlySet<string>): AchievementDef[] {
+  return ACHIEVEMENT_DEFS.filter((d) => !alreadyUnlocked.has(d.id) && stats[d.metric] >= d.target);
+}

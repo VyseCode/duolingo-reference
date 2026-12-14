@@ -1,9 +1,9 @@
 "use client";
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { apiGet, apiPatch, apiPost, type AnswerData, type ApiUser, type Course, type LeaderboardEntry, type PathData, type Quest, type ShopItem, type StartData } from "./api";
+import { apiGet, apiPatch, apiPost, type Achievement, type AnswerData, type ApiUser, type Course, type LeaderboardEntry, type PathData, type Quest, type ShopItem, type StartData } from "./api";
 import { Avatar, Card, ChunkyButton, CounterPill, ProgressBar, Skeleton, ToastStack, useEscapeClose, useToasts } from "./ui";
-import { BookIcon, CheckIcon, CrownIcon, FlameIcon, GemIcon, GearIcon, HeartIcon, HomeIcon, LockIcon, OwlMark, StarIcon, TargetIcon, TrophyIcon, BagIcon, UserIcon } from "./icons";
+import { BookIcon, CheckIcon, CrownIcon, FlameIcon, GemIcon, GearIcon, HeartIcon, HomeIcon, LockIcon, MedalIcon, OwlMark, StarIcon, TargetIcon, TrophyIcon, BagIcon, UserIcon } from "./icons";
 import LessonPlayer from "./LessonPlayer";
 
 type View = "learn" | "leaderboard" | "quests" | "shop" | "profile" | "courses" | "settings";
@@ -90,6 +90,9 @@ export default function LinguaApp({ initialUser }: { initialUser: ApiUser }) {
     await refreshUser();
     await loadPath(user.activeCourseId ?? undefined);
     push(`Lesson complete! +${comp.xpEarned} XP`, "success");
+    for (const a of comp.newAchievements ?? []) {
+      push(`Achievement unlocked: ${a.title} (+${a.rewardGems} gems)`, "success");
+    }
   }
 
   async function switchCourse(courseId: string) {
@@ -105,8 +108,11 @@ export default function LinguaApp({ initialUser }: { initialUser: ApiUser }) {
 
   async function claimQuest(id: string) {
     try {
-      const res = await apiPost<{ gems: number; rewardGems: number }>(`/api/quests/${id}/claim`, {});
+      const res = await apiPost<{ gems: number; rewardGems: number; newAchievements?: { id: string; title: string; rewardGems: number }[] }>(`/api/quests/${id}/claim`, {});
       push(`Quest complete! +${res.rewardGems} gems`, "success");
+      for (const a of res.newAchievements ?? []) {
+        push(`Achievement unlocked: ${a.title} (+${a.rewardGems} gems)`, "success");
+      }
       await refreshUser();
       const q = await apiGet<{ quests: Quest[] }>("/api/quests");
       setQuests(q.quests);
@@ -173,6 +179,19 @@ export default function LinguaApp({ initialUser }: { initialUser: ApiUser }) {
           <FlameIcon size={22} /> {completion.streak} day streak
           {completion.crownLevel > 0 && <span className="inline-flex items-center gap-1 text-gold"><CrownIcon size={20} /> Crown {completion.crownLevel}</span>}
         </p>
+        {(completion.newAchievements ?? []).length > 0 && (
+          <div className="animate-pop mt-4 w-full max-w-xs space-y-2" role="status" aria-label="New achievements unlocked">
+            {completion.newAchievements!.map((a) => (
+              <div key={a.id} className="flex items-center gap-3 rounded-2xl border-2 border-gold bg-white px-4 py-3 text-left">
+                <span className="text-gold"><MedalIcon size={28} /></span>
+                <span>
+                  <span className="block font-extrabold text-ink">{a.title}</span>
+                  <span className="block text-xs font-bold text-ink-muted">Achievement unlocked · +{a.rewardGems} gems</span>
+                </span>
+              </div>
+            ))}
+          </div>
+        )}
         <ChunkyButton className="mt-8 w-full max-w-xs" onClick={() => { setCompletion(null); setView("learn"); void loadAll(); }}>
           Continue
         </ChunkyButton>
@@ -481,6 +500,14 @@ function ShopView({ items, gems, hearts, freezes, onBuy }: { items: ShopItem[]; 
 }
 
 function ProfileView({ user, onSaved, push }: { user: ApiUser; onSaved: (u: ApiUser) => void; push: (m: string, k?: "success" | "error") => void }) {
+  const [achievements, setAchievements] = useState<Achievement[]>([]);
+  useEffect(() => {
+    let cancelled = false;
+    apiGet<{ achievements: Achievement[] }>("/api/achievements")
+      .then((d) => { if (!cancelled) setAchievements(d.achievements); })
+      .catch(() => { /* shelf stays empty on failure */ });
+    return () => { cancelled = true; };
+  }, []);
   const [name, setName] = useState(user.displayName);
   const [color, setColor] = useState(user.avatarColor);
   const [saving, setSaving] = useState(false);
@@ -531,6 +558,34 @@ function ProfileView({ user, onSaved, push }: { user: ApiUser; onSaved: (u: ApiU
           </div>
         ))}
       </div>
+      <Card className="mt-6">
+        <div className="flex items-center justify-between">
+          <h2 className="font-extrabold text-ink">Achievements</h2>
+          <span className="text-sm font-extrabold text-ink-muted">{achievements.filter((a) => a.unlocked).length} / {achievements.length} unlocked</span>
+        </div>
+        <div className="mt-3 grid gap-3 sm:grid-cols-2">
+          {achievements.map((a) => (
+            <div key={a.id} className={`flex items-start gap-3 rounded-2xl border-2 px-3 py-3 ${a.unlocked ? "border-gold bg-white" : "border-line bg-soft opacity-70"}`}>
+              <span className={a.unlocked ? "text-gold" : "text-ink-muted"} aria-hidden="true"><MedalIcon size={30} /></span>
+              <span className="min-w-0 flex-1">
+                <span className="block font-extrabold text-ink">{a.title}</span>
+                <span className="block text-sm font-bold text-ink-muted">{a.description}</span>
+                {a.unlocked ? (
+                  <span className="mt-1 block text-xs font-extrabold text-brand-dark">
+                    Unlocked {a.unlockedAt ? new Date(a.unlockedAt).toLocaleDateString() : ""} · +{a.rewardGems} gems
+                  </span>
+                ) : (
+                  <span className="mt-1 block">
+                    <ProgressBar value={a.progress} max={a.target} color="#ffc800" />
+                    <span className="mt-1 block text-xs font-bold text-ink-muted">{a.progress} / {a.target} · reward {a.rewardGems} gems</span>
+                  </span>
+                )}
+              </span>
+            </div>
+          ))}
+        </div>
+        {achievements.length === 0 && <p className="mt-2 text-sm font-bold text-ink-muted">Loading achievements…</p>}
+      </Card>
       <Card className="mt-6">
         <h2 className="font-extrabold text-ink">Edit profile</h2>
         <label htmlFor="display-name" className="mt-3 block text-sm font-extrabold text-ink">Display name</label>

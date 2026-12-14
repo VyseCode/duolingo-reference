@@ -4,6 +4,7 @@ import { badRequest, conflict, notFound } from "../errors";
 import { leagueForXp, weekKeyOf } from "../grading";
 import { FREE_AVATAR_COLORS } from "../schemas";
 import { publish } from "../events";
+import { evaluateAndUnlockAchievements, type NewAchievement } from "./achievement-service";
 
 export interface LeaderboardEntry {
   rank: number; userId: string; displayName: string; username: string;
@@ -56,7 +57,7 @@ export async function getQuests(userId: string): Promise<QuestView[]> {
   });
 }
 
-export async function claimQuest(userId: string, questId: string): Promise<{ gems: number; rewardGems: number }> {
+export async function claimQuest(userId: string, questId: string): Promise<{ gems: number; rewardGems: number; newAchievements: NewAchievement[] }> {
   await connectDB();
   const def = QUEST_DEFS.find((q) => q.id === questId);
   if (!def) throw notFound("Quest not found");
@@ -69,9 +70,15 @@ export async function claimQuest(userId: string, questId: string): Promise<{ gem
   const claims = new Map<string, string>(Object.entries((u.questClaims as unknown as Record<string, string>) ?? {}));
   if (claims.get(questId) === today) throw conflict("Quest reward already claimed today");
   claims.set(questId, today);
-  await User.updateOne({ _id: userId }, { $set: { questClaims: Object.fromEntries(claims), gems: u.gems + def.rewardGems } });
+  await User.updateOne(
+    { _id: userId },
+    { $set: { questClaims: Object.fromEntries(claims) }, $inc: { gems: def.rewardGems, gemsEarnedTotal: def.rewardGems } },
+  );
   publish({ type: "quest.claimed", entity: "user", entityId: userId, occurredAt: new Date().toISOString(), payload: { questId } });
-  return { gems: u.gems + def.rewardGems, rewardGems: def.rewardGems };
+  // Lifetime achievements (issue #8): quest gems count toward the lifetime "Rich" counter.
+  const newAchievements = await evaluateAndUnlockAchievements(userId);
+  const fresh = await User.findById(userId).select("gems").lean();
+  return { gems: fresh?.gems ?? u.gems + def.rewardGems, rewardGems: def.rewardGems, newAchievements };
 }
 
 export interface ShopItem { id: string; name: string; description: string; priceGems: number; kind: string; owned: boolean }

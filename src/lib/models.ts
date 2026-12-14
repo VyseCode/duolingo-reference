@@ -21,6 +21,9 @@ const userSchema = new Schema(
     lessonsCompleted: { type: Number, default: 0, min: 0 },
     totalCorrect: { type: Number, default: 0, min: 0 },
     totalAnswered: { type: Number, default: 0, min: 0 },
+    // Lifetime achievement counters (issue #8) — server-maintained only, never client-writable.
+    gemsEarnedTotal: { type: Number, default: 0, min: 0 },
+    perfectLessons: { type: Number, default: 0, min: 0 },
     dailyGoal: { type: Number, default: 10, enum: [5, 10, 20, 30, 50] },
     soundEnabled: { type: Boolean, default: true },
     questClaims: { type: Map, of: String, default: {} },
@@ -120,6 +123,16 @@ const attemptSchema = new Schema(
 );
 attemptSchema.index({ userId: 1, status: 1, createdAt: -1 });
 
+const userAchievementSchema = new Schema(
+  {
+    userId: { type: Schema.Types.ObjectId, ref: "User", required: true },
+    achievementId: { type: String, required: true },
+    unlockedAt: { type: Date, default: () => new Date() },
+  },
+  { timestamps: true, strict: true },
+);
+userAchievementSchema.index({ userId: 1, achievementId: 1 }, { unique: true });
+
 export type UserDoc = InferSchemaType<typeof userSchema>;
 export type CourseDoc = InferSchemaType<typeof courseSchema>;
 export type UnitDoc = InferSchemaType<typeof unitSchema>;
@@ -127,6 +140,7 @@ export type LessonDoc = InferSchemaType<typeof lessonSchema>;
 export type ExerciseDoc = InferSchemaType<typeof exerciseSchema>;
 export type ProgressDoc = InferSchemaType<typeof progressSchema>;
 export type AttemptDoc = InferSchemaType<typeof attemptSchema>;
+export type UserAchievementDoc = InferSchemaType<typeof userAchievementSchema>;
 
 export const User = ((models.User as Model<UserDoc>) ?? model<UserDoc>("User", userSchema)) as Model<UserDoc>;
 export const Course = ((models.Course as Model<CourseDoc>) ?? model<CourseDoc>("Course", courseSchema)) as Model<CourseDoc>;
@@ -135,3 +149,4 @@ export const Lesson = ((models.Lesson as Model<LessonDoc>) ?? model<LessonDoc>("
 export const Exercise = ((models.Exercise as Model<ExerciseDoc>) ?? model<ExerciseDoc>("Exercise", exerciseSchema)) as Model<ExerciseDoc>;
 export const LessonProgress = ((models.LessonProgress as Model<ProgressDoc>) ?? model<ProgressDoc>("LessonProgress", progressSchema)) as Model<ProgressDoc>;
 export const LessonAttempt = ((models.LessonAttempt as Model<AttemptDoc>) ?? model<AttemptDoc>("LessonAttempt", attemptSchema)) as Model<AttemptDoc>;
+export const UserAchievement = ((models.UserAchievement as Model<UserAchievementDoc>) ?? model<UserAchievementDoc>("UserAchievement", userAchievementSchema)) as Model<UserAchievementDoc>;

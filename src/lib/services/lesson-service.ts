@@ -6,6 +6,7 @@ import {
   XP_PER_CORRECT, accuracyOf, computeRefilledHearts, computeStreak, dayKeyOf, gradeAnswer, weekKeyOf,
 } from "../grading";
 import { publish } from "../events";
+import { evaluateAndUnlockAchievements, type NewAchievement } from "./achievement-service";
 
 export interface PublicExercise {
   id: string; type: string; prompt: string; promptTranslation: string;
@@ -95,7 +96,7 @@ export async function getAttempt(userId: string, attemptId: string) {
 export interface AnswerResult {
   correct: boolean; correctAnswer: string; xpEarned: number; hearts: number;
   currentIndex: number; totalExercises: number; finished: boolean;
-  completion?: { xpEarned: number; accuracy: number; correctCount: number; total: number; mistakes: number; durationSec: number; gemsEarned: number; streak: number; crownLevel: number };
+  completion?: { xpEarned: number; accuracy: number; correctCount: number; total: number; mistakes: number; durationSec: number; gemsEarned: number; streak: number; crownLevel: number; newAchievements?: NewAchievement[] };
 }
 
 export async function submitAnswer(userId: string, attemptId: string, exerciseId: string, answer: string | string[]): Promise<AnswerResult> {
@@ -155,8 +156,9 @@ export async function submitAnswer(userId: string, attemptId: string, exerciseId
       { _id: userId },
       {
         $inc: {
-          xp: totalXp, weeklyXp: totalXp, gems: GEMS_PER_LESSON,
+          xp: totalXp, weeklyXp: totalXp, gems: GEMS_PER_LESSON, gemsEarnedTotal: GEMS_PER_LESSON,
           totalCorrect: newCorrect, totalAnswered: exercises.length,
+          ...(perfect ? { perfectLessons: 1 } : {}),
           ...(firstCompletion ? { lessonsCompleted: 1 } : {}),
         },
         $set: {
@@ -189,10 +191,13 @@ export async function submitAnswer(userId: string, attemptId: string, exerciseId
       }
     }
     const durationSec = Math.max(1, Math.round((Date.now() - new Date(attempt.startedAt).getTime()) / 1000));
+    // Lifetime achievements (issue #8): evaluate from authoritative counters after accounting settles.
+    const newAchievements = await evaluateAndUnlockAchievements(userId);
     completion = {
       xpEarned: totalXp, accuracy, correctCount: newCorrect, total: exercises.length,
       mistakes: newMistakes, durationSec, gemsEarned: GEMS_PER_LESSON,
       streak: firstCompletion ? streakRes.streak : user.streak, crownLevel: crown,
+      newAchievements,
     };
     publish({ type: "lesson.completed", entity: "attempt", entityId: String(attempt._id), occurredAt: new Date().toISOString(), payload: { userId, xp: totalXp } });
   } else {
