@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { gradeAnswer, normalizeAnswer, computeStreak, weekKeyOf, leagueForXp, computeRefilledHearts, accuracyOf, dayKeyOf, addDays } from "../src/lib/grading";
+import { gradeAnswer, normalizeAnswer, computeStreak, weekKeyOf, leagueForXp, computeRefilledHearts, accuracyOf, dayKeyOf, addDays, ACHIEVEMENT_DEFS, evaluateAchievements, type AchievementStats } from "../src/lib/grading";
 import { registerSchema, loginSchema, profilePatchSchema, settingsPatchSchema, answerSchema } from "../src/lib/schemas";
 import { clampLimit, escapeRegex } from "../src/lib/pagination";
 
@@ -111,6 +111,27 @@ test("answerSchema accepts string or string array, rejects others", () => {
   assert.equal(answerSchema.safeParse({ exerciseId: id, answer: ["a=b"] }).success, true);
   assert.equal(answerSchema.safeParse({ exerciseId: id, answer: 42 }).success, false);
   assert.equal(answerSchema.safeParse({ exerciseId: "bad", answer: "x" }).success, false);
+});
+
+test("evaluateAchievements boundaries for every def (issue #8)", () => {
+  const zero: AchievementStats = { lessonsCompleted: 0, streak: 0, xp: 0, gemsEarnedTotal: 0, perfectLessons: 0, maxCrownLevel: 0 };
+  assert.deepEqual(evaluateAchievements(zero, new Set()), []);
+  for (const def of ACHIEVEMENT_DEFS) {
+    const below = { ...zero, [def.metric]: def.target - 1 };
+    assert.equal(evaluateAchievements(below, new Set()).some((d) => d.id === def.id), false, `${def.id} locked below target`);
+    const at = { ...zero, [def.metric]: def.target };
+    assert.equal(evaluateAchievements(at, new Set()).some((d) => d.id === def.id), true, `${def.id} unlocks at target`);
+    // Already-unlocked defs are never re-reported (exactly-once awarding).
+    assert.equal(evaluateAchievements(at, new Set([def.id])).some((d) => d.id === def.id), false, `${def.id} not re-reported`);
+  }
+});
+
+test("evaluateAchievements streak/XP boundary examples from the issue", () => {
+  const base: AchievementStats = { lessonsCompleted: 0, streak: 6, xp: 999, gemsEarnedTotal: 0, perfectLessons: 0, maxCrownLevel: 0 };
+  assert.deepEqual(evaluateAchievements(base, new Set()), []);
+  const ids = evaluateAchievements({ ...base, streak: 7, xp: 1000 }, new Set()).map((d) => d.id);
+  assert.ok(ids.includes("on-fire"));
+  assert.ok(ids.includes("century"));
 });
 
 test("clampLimit clamps to 1..100", () => {

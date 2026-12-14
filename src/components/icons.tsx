@@ -27,6 +27,7 @@ export const SpeakerIcon = (p: P) => base(p, <><path d="M4 9v6h4l5 4V5L8 9H4z" f
 export const XIcon = (p: P) => base(p, <path d="M5 5l14 14M19 5L5 19" />);
 export const ChevronRightIcon = (p: P) => base(p, <path d="M9 5l7 7-7 7" />);
 export const CrownIcon = (p: P) => base(p, <path d="M3 18h18M4 18l-1-9 5 4 4-7 4 7 5-4-1 9H4z" fill="currentColor" stroke="none" />);
+export const MedalIcon = (p: P) => base(p, <><circle cx="12" cy="14" r="5" /><path d="M8.5 9.5L5 3h5l2 4 2-4h5l-3.5 6.5" /></>);
 export const OwlMark = ({ size = 40 }: { size?: number }) => (
   <svg width={size} height={size} viewBox="0 0 48 48" aria-hidden="true">
     <rect x="6" y="8" width="36" height="34" rx="14" fill="#58cc02" />

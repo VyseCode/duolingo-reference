@@ -9,7 +9,8 @@ for (const p of [".env.local", ".env"]) {
 import bcrypt from "bcryptjs";
 import mongoose from "mongoose";
 import { connectDB } from "../src/lib/db";
-import { Course, Exercise, Lesson, LessonProgress, Unit, User } from "../src/lib/models";
+import { Course, Exercise, Lesson, LessonProgress, Unit, User, UserAchievement } from "../src/lib/models";
+import { ACHIEVEMENT_DEFS, evaluateAchievements } from "../src/lib/grading";
 import { weekKeyOf, dayKeyOf } from "../src/lib/grading";
 
 type ExDef = {
@@ -585,6 +586,23 @@ async function main() {
       { $set: { completed: true, crownLevel: 1, bestAccuracy: 88, completions: 1 } },
       { upsert: true },
     );
+  }
+
+  // Lifetime achievements (issue #8): backfill any already-earned badges for the demo user.
+  // Demo counters: 1 lesson, 3-day streak, 64 XP, 140 gems earned (starting balance), 0 perfect, crown 1
+  // -> satisfies "First Steps" only. Idempotent via the unique {userId, achievementId} index.
+  if (demo) {
+    const demoStats = { lessonsCompleted: 1, streak: 3, xp: 64, gemsEarnedTotal: 140, perfectLessons: 0, maxCrownLevel: 1 };
+    const existing = await UserAchievement.find({ userId: demo._id }).select("achievementId").lean();
+    const already = new Set(existing.map((e) => e.achievementId));
+    for (const def of evaluateAchievements(demoStats, already)) {
+      await UserAchievement.updateOne(
+        { userId: demo._id, achievementId: def.id },
+        { $setOnInsert: { userId: demo._id, achievementId: def.id, unlockedAt: new Date() } },
+        { upsert: true },
+      );
+    }
+    void ACHIEVEMENT_DEFS;
   }
 
   const [cCount, uCount, lCount, eCount, userCount] = await Promise.all([
